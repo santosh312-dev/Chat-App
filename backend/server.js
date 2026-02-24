@@ -1,44 +1,50 @@
-import express from 'express';
-import { createServer } from 'node:http';
-import { Server } from 'socket.io';
-import cors from "cors"
+import express from "express";
+import { createServer } from "node:http";
+import { Server } from "socket.io";
 
 const app = express();
-
-app.use(cors());
-
 const server = createServer(app);
 
-
-const io = new Server(server,{
-    cors:{
-        origin:"*"
-    }
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+  },
 });
 
-app.get('/', (req, res) => {
-    res.send('<h1>Hello world</h1>');
+const chatRoom = "KMC Hackers";
+
+app.get("/", (req, res) => {
+  res.send("<h1>Hello From Backend Express Server</h1>");
 });
 
-const ROOM="group"
-io.on('connection', (socket) => {
-    console.log('a user connected', socket.id);
+io.on("connection", (socket) => {
+  console.log("User connected:", socket.id);
 
-    socket.on("joinRoom",async (userName)=>{
-        console.log(userName," is joining the group");
+  // ✅ user join
+  socket.on("userName", (userName) => {
+    console.log(userName, "joined");
 
-        await socket.join(ROOM)
-        //send to all
-        // io.to(ROOM).emit("roomNotice",userName);
-        //broadcast
-        socket.to(ROOM).emit("roomNotice",userName);
-    })
-    socket.on("chatMessage", (msg) => {
-  socket.to(ROOM).emit("chatMessage", msg);
+    socket.join(chatRoom);
+
+    // notify others
+    socket.to(chatRoom).emit("userJoined", userName);
+  });
+
+  // ✅ typing event
+  socket.on("typing", (typingUser) => {
+    socket.to(chatRoom).emit("typing", typingUser);
+  });
+
+  // ✅ chat event
+  socket.on("chat", (msg) => {
+    socket.to(chatRoom).emit("chat", msg);
+  });
+
+  socket.on("disconnect", () => {
+    console.log("User disconnected:", socket.id);
+  });
 });
-});
 
-
-server.listen(4600, () => {
-    console.log('server running at http://localhost:4600');
+server.listen(3000, () => {
+  console.log("Server running on http://localhost:3000");
 });
